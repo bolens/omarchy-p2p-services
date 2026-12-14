@@ -1,4 +1,7 @@
-name: Development environment
+name: Development environment (hosted platforms)
+
+# Linux devenv runs natively in Woodpecker (.woodpecker/devenv.yml). These jobs
+# need macOS or a Docker daemon, which the unprivileged native agents lack.
 
 on:
   pull_request:
@@ -63,6 +66,7 @@ jobs:
       - name: Install pinned devenv
         run: nix profile add --accept-flake-config github:cachix/devenv/b904dcb51fe48c30db250038241507f60752f222
       - name: Validate native development environment
+        if: runner.os == 'macOS'
         run: devenv test
       - name: Validate Docker development image
         if: runner.os == 'Linux'
@@ -85,7 +89,7 @@ jobs:
             --workdir /workspace "$image" bash .devcontainer/post-create.sh
 
   result:
-    name: Development environment
+    name: Development environment (hosted platforms)
     if: always()
     needs: [changes, validate]
     runs-on: ubuntu-24.04

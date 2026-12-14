@@ -6,11 +6,17 @@ All notable changes to P2P Services are documented here. This project follows
 ## [Unreleased]
 ### Added
 
+- Run the complete CI gate locally with `npm test` in an isolated headless container; tests never draw on or attach to the desktop.
+
 - Add native repository policy checks alongside the existing protected GitHub checks.
 
+### Changed
 
+- Validate pull requests and `main` entirely in Woodpecker, including the development environment, Spec Kit and weekly Omarchy compatibility checks.
 
 ### Fixed
+
+- Restore maintainer assignment and pull request labels, which GitHub stopped starting for public repositories.
 
 - Keep Pages deployments tied to the current workflow attempt and wait for uploaded artifact metadata.
 

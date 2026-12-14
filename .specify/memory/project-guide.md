@@ -37,8 +37,10 @@ commands and temporary state. Never turn observation into an implicit control ac
 tests/run_all.sh --portable
 ```
 
-The portable suite omits live QML behavior. Select the real-engine harnesses in
-TESTING.md for affected runtime boundaries when authorized. Do not start, stop, enable,
+The portable suite omits live QML behavior. The full `npm test` gate runs the
+pinned Woodpecker plugin pipeline, including every runtime harness, in an
+isolated headless container (`scripts/test-headless`); it never attaches to the
+host desktop. Select session harnesses in TESTING.md only when authorized. Do not start, stop, enable,
 disable, or reconfigure real peer-to-peer services during testing.
 
 ## Working through Spec Kit

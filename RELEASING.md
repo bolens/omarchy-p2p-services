@@ -13,7 +13,8 @@ attestation.
    its comparison links.
 3. Update user-visible behavior in the canonical [website guide](https://bolens.github.io/omarchy-p2p-services/#guide),
    including dependencies, installation, troubleshooting, and removal when relevant.
-4. Run [TESTING.md](TESTING.md), push a release branch, and open a pull request.
+4. Run `npm test` (the headless CI gate) and the explicit checks in
+   [TESTING.md](TESTING.md), push a release branch, and open a pull request.
    Require CI and review conversations to pass on the exact candidate SHA.
 5. Squash-merge the pull request and delete its branch. Do not push directly
    to `main`; rebase merges, merge commits, and protection bypasses are disabled.
@@ -65,19 +66,17 @@ Fleet policy: <https://github.com/bolens/.github/blob/main/RELEASING.md>.
 ## Required merge checks
 
 Protected `main` requires an up-to-date pull request, resolved conversations and
-these five check contexts on the reviewed candidate:
+these four check contexts on the reviewed candidate:
 
-- `Repository` (GitHub Actions app 15368).
 - `ci/woodpecker/pr/repository`.
-- `Development environment` (GitHub Actions app 15368).
+- `ci/woodpecker/pr/devenv`.
 - `ci/woodpecker/pr/plugin`.
 - `ci/woodpecker/pr/site`.
 
 Require every context before an ordinary squash merge; missing, pending or failed
 checks do not authorize a bypass. Woodpecker plugin, site and repository results
-cover their native suites separately. They do not replace retained GitHub repository,
-development-environment, platform or signed-release validation, and none of
-these CI results establishes physical desktop behavior.
+cover their native suites separately. They do not replace signed-release
+validation, and none of these CI results establishes physical desktop behavior.
 
 ## Observe the exact merged candidate
 
@@ -91,26 +90,17 @@ repo=bolens/omarchy-p2p-services
 release_sha=$(gh pr view "$pr" --repo "$repo" --json mergeCommit --jq .mergeCommit.oid)
 git fetch origin main
 test "$release_sha" = "$(git rev-parse origin/main)"
-gh run list --repo "$repo" --commit "$release_sha" --event push \
-  --json databaseId,workflowName,headSha,status,conclusion
-run_id=$(gh run list --repo "$repo" --workflow CI --commit "$release_sha" \
-  --event push --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-test -n "$run_id"
-gh run watch "$run_id" --repo "$repo" --exit-status
-gh api "repos/$repo/commits/$release_sha/check-runs?per_page=100" \
-  --jq '.check_runs[] | {name,head_sha,status,conclusion,app_id:.app.id}'
 gh api "repos/$repo/commits/$release_sha/status" \
   --jq '.statuses[] | {context,state,target_url}'
 ```
 
 An absent run or status is pending evidence; inspect the matching push event
 before proceeding. Do not replace missing results with a fixed sleep or retry
-count. Watch the exact development-environment run ID from the same commit as
-well. Require successful `Repository` and `Development environment` check runs
-from app 15368, plus successful `ci/woodpecker/push/repository`,
-`ci/woodpecker/push/plugin` and `ci/woodpecker/push/site` statuses. A PR success
+count. Require successful `ci/woodpecker/push/repository`,
+`ci/woodpecker/push/devenv`, `ci/woodpecker/push/plugin` and
+`ci/woodpecker/push/site` statuses. A PR success
 belongs to its PR head and does not establish acceptance of the squash SHA.
-Retain the commit, run URLs and native pipeline URLs. Fix a failed merged
+Retain the commit and native pipeline URLs. Fix a failed merged
 candidate through a new pull request before tagging.
 
 ## Source lint
@@ -118,7 +108,7 @@ candidate through a new pull request before tagging.
 The native repository pipeline checks maintained python, javascript, css files selected by
 [`.github/source-lint.json`](.github/source-lint.json) on every pull request
 and push to `main`. Existing native checks remain part of the merge gate.
-Use the [shared local reproduction instructions](https://github.com/bolens/.github/blob/7603518f305fb76f7bb1b9979f2692521f633b82/docs/source-lint.md)
+Use the [shared local reproduction instructions](https://github.com/bolens/.github/blob/90bd2559af8385e58243a8e8d21eac98f80516a2/docs/source-lint.md)
 with the same tooling revision pinned in
 [the native policy helper](scripts/woodpecker-repository.sh). Review exclusions when adding
 source files; generated and imported files retain their native validation.
@@ -146,18 +136,12 @@ step-level field in its workflow schema. Verify the actual plugin container has
 offline acceptance; YAML lint and source assertions alone do not prove this.
 Preparation and cloning retain their network access and public immutable inputs.
 
-The required plugin check is `ci/woodpecker/pr/plugin`. Ordinary GitHub PR
-and main runs skip the duplicate plugin jobs. Reusable callers retain hosted
-plugin validation by default; signed release validation explicitly enables
-`release_validation: true` before publication. Use Woodpecker for manual plugin
-validation. Repository links, HTML/XML, workflow security,
-compatibility canaries, macOS, development-image builds, Pages and signed release
-publication retain their GitHub workflows. Native success does not replace those
-checks or prove live desktop behavior. No release is created by validation CI.
-
-Editor image changes select a real hosted Docker build and post-create smoke
-under a non-root user with a read-only image and no host Docker socket. Review
-native workflow image pins monthly and after security releases; Dependabot's
+The required plugin check is `ci/woodpecker/pr/plugin`. Pull requests and `main`
+are validated only by Woodpecker; [TESTING.md](TESTING.md#woodpecker-plugin-validation)
+lists the native pipelines and the GitHub workflows that remain for publishing.
+Signed releases call the hosted `ci.yml` gate with `release_validation: true`
+before publication. No release is created by validation CI. Review native
+workflow image pins monthly and after security releases; Dependabot's
 Dockerfile coverage does not discover `.woodpecker/` image references.
 
 ## Woodpecker site accessibility
@@ -169,17 +153,9 @@ awaits its own loopback HTTP listener and Chrome DevTools readiness, uses epheme
 ports, and closes only its owned browser, profile, and server. It receives no
 secrets or extra host capabilities.
 
-Require `ci/woodpecker/pr/site` alongside the native plugin and existing hosted
-checks. Ordinary PR and main runs use the pinned native browser audit; GitHub
-continues the site build, structure, HTML/XML, link, and workflow-security checks.
-Reusable callers retain hosted browser validation through `release_validation`
-with its default `true`; signed releases explicitly enable it. Manual GitHub
-workflow dispatch also retains the hosted audit, and Woodpecker supports a manual
-site run. Forks still require native approval and receive no publishing secrets.
-
-Publishing and platform checks retain their current workflows. Review the manual
-browser-image digest pin alongside the other native image pins; Dependabot does
-not update Woodpecker YAML.
+Require `ci/woodpecker/pr/site` alongside the other native checks. The hosted
+release gate retains its own browser audit. Review the browser-image digest pin
+alongside the other native image pins; Dependabot does not update Woodpecker YAML.
 
 ## QML compatibility profiles
 
@@ -208,9 +184,7 @@ Privacy-specific issue-form, release metadata and docs checks remain mandatory
 where applicable. Run `bash scripts/woodpecker-repository.sh` in the documented
 Linux tooling container to reproduce the public-tool bootstrap and checks.
 
-The duplicate GitHub Source lint workflow is disabled after accepted native PR
-and genuine-main proof. Protected `main` requires `ci/woodpecker/pr/repository`
-in its place. The hosted `Repository` and `Development environment` checks remain
-required alongside the native plugin and site checks. Preserve
-`ci.yml`'s reusable release-validation interface and all release, platform and
-Pages deployment boundaries. No future pipeline or merge is accepted by this text.
+The GitHub Source lint, Changelog, Spec Kit validation and compatibility
+workflows are retired in favor of the native pipelines. Preserve `ci.yml`'s
+reusable release-validation interface and all release and Pages deployment
+boundaries.

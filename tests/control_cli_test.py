@@ -3,6 +3,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -166,8 +167,10 @@ class ControlCliTests(ControlTestCase):
     with tempfile.TemporaryDirectory() as directory:
       state_home = pathlib.Path(directory)/"portable-state"
       environment = dict(os.environ, XDG_STATE_HOME=str(state_home))
+      # Use the running interpreter: the CLI's fixed /usr/bin/python3 shebang is
+      # a deployment contract, and hermetic environments such as devenv lack it.
       result = subprocess.run(
-        [str(pathlib.Path(__file__).parents[1]/"p2p-control"), "settings-save", '{"showCount":false}'],
+        [sys.executable, str(pathlib.Path(__file__).parents[1]/"p2p-control"), "settings-save", '{"showCount":false}'],
         text=True, capture_output=True, env=environment, check=False,
       )
       self.assertEqual(result.returncode, 0, result.stderr)

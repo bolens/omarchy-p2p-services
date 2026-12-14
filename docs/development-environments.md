@@ -11,7 +11,7 @@ repo-check
 devenv test
 ```
 
-The shell supplies Python, Node.js 24, Ruby, Bash, Git, jq, ShellCheck, and common GNU utilities. `repo-check` invokes the portable Python and JavaScript suites, issue-form validation, and plugin policy checks. See [TESTING.md](../TESTING.md) for the complete validation matrix. Real QML/Wayland behavior and service-control integration require the owning Linux/Omarchy host; the development environment does not start real services.
+The shell supplies Python, Node.js 24, Ruby, Bash, Git, jq, ShellCheck, and common GNU utilities. `repo-check` invokes the portable Python and JavaScript suites, issue-form validation, and plugin policy checks. The ordinary `npm test` runs the full gate through `scripts/test-headless`, which needs rootless Podman or Docker on the host; see [TESTING.md](../TESTING.md) for the complete validation matrix. Real QML/Wayland behavior and service-control integration require the owning Linux/Omarchy host; the development environment does not start real services.
 
 Commit `devenv.lock` with deliberate input updates. Local state and `devenv.local.nix` / `devenv.local.yaml` overrides are ignored. Existing Nix cache settings are used without changing daemon trust.
 

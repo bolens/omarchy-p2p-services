@@ -15,9 +15,11 @@ Clone the repository and install the checkout through Omarchy when testing live
 integration. Do not test control or removal behavior against services whose
 configuration you cannot restore.
 
-Run `npm run hooks:install` once after cloning. The pre-commit hook validates
-the staged release payload and runs the deterministic suite. Graphical and
-live-system checks remain explicit.
+Run `npm test` for the full CI gate in an isolated headless container (rootless
+Podman or Docker), and `npm run hooks:install` once after cloning. The
+pre-commit hook validates the staged release payload and runs the portable
+suite; set `PLUGIN_PREPUSH_HEADLESS=1` to run the full gate before each push.
+Session, live-system and service-control checks remain explicit.
 
 Run the validation matrix in [TESTING.md](TESTING.md). Add tests for behavior,
 parsing, process handling, privacy, and privilege boundaries. Never include

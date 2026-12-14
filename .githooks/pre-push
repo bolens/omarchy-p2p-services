@@ -2,7 +2,10 @@
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
-tests/run_all.sh --portable
+# Never touches the live desktop. PLUGIN_PREPUSH_HEADLESS=1 also runs the
+# complete CI gate in its isolated headless container before pushing.
+npm run test:portable
+if [[ ${PLUGIN_PREPUSH_HEADLESS:-0} == 1 ]]; then npm run test:headless; fi
 npm run build:site
 python3 scripts/check-changelog.py
 actionlint

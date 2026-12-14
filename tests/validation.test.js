@@ -27,11 +27,16 @@ assert.match(qmlModule, /^module io\.github\.bolens\.p2p_services$/m);
 assert.match(qmlModule, /^P2PSettingsStore 1\.0 P2PSettingsStore\.qml$/m);
 assert.match(qmlLintPolicy, /^InvalidLintDirective=error$/m);
 assert.match(workflow, /tests\/run_all\.sh --portable/);
+assert.match(runner, /runtime_mode=\$\{P2P_RUNTIME_TESTS:-never\}/,
+  "session harnesses default off; the owned headless runtime is the gate");
+assert.doesNotMatch(runner, /WAYLAND_DISPLAY|wayland-1|XDG_RUNTIME_DIR|quickshell ipc/,
+  "the suite must never auto-detect and attach to the host desktop");
 assert.match(workflow, /bash scripts\/with-qml-imports\.sh \.omarchy\/shell scripts\/lint-qml/);
 assert.match(runner, /git archive HEAD \| tar -x -C "\$validation_dir"/);
 assert.match(runner, /omarchy plugin validate "\$validation_dir"/);
 assert.match(preCommit, /archive "\$\(git -C "\$root" write-tree\)"/);
-assert.match(preCommit, /P2P_RUNTIME_TESTS=never/);
+assert.match(preCommit, /npm run test:portable/);
+assert.doesNotMatch(preCommit, /^npm test\b/m, "commits must not run Qt or desktop checks");
 assert.ok(fs.statSync(".githooks/pre-commit").mode & 0o100);
 assert.match(live, /settingsSnapshot/);
 assert.match(live, /settingsReady __invalid__/);

@@ -95,7 +95,7 @@ mkdir "$RUNNER_TEMP/plugin"
 git archive HEAD | tar -x -C "$RUNNER_TEMP/plugin"
 "$OMARCHY_PLUGIN_VALIDATE" "$RUNNER_TEMP/plugin"
 
-shellcheck scripts/build-site.sh scripts/capture-preview scripts/capture-screenshots scripts/capture-plugin-fingerprint scripts/check-plugin-suite scripts/publish-screenshot-assets scripts/prune-capture-recovery scripts/restore-capture-state scripts/verify-capture-postconditions scripts/verify-live tests/run_all.sh tests/run_qml_runtime.sh
+shellcheck scripts/build-site.sh scripts/test-headless scripts/woodpecker-compatibility.sh scripts/woodpecker-devenv.sh scripts/capture-preview scripts/capture-screenshots scripts/capture-plugin-fingerprint scripts/check-plugin-suite scripts/publish-screenshot-assets scripts/prune-capture-recovery scripts/restore-capture-state scripts/verify-capture-postconditions scripts/verify-live tests/run_all.sh tests/run_qml_runtime.sh
 
 tests/run_all.sh --portable
 

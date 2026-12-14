@@ -1,10 +1,8 @@
-name: CI
+name: Release validation
 
+# Pull requests and main are validated by Woodpecker (.woodpecker/*.yml).
+# This hosted gate only runs for signed releases through release.yml.
 on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
   workflow_call:
     inputs:
       release_validation:
@@ -100,7 +98,7 @@ jobs:
           .omarchy/bin/omarchy-plugin-validate "$RUNNER_TEMP/plugin"
 
       - name: Check shell helpers
-        run: shellcheck scripts/build-site.sh scripts/capture-preview scripts/capture-screenshots scripts/capture-plugin-fingerprint scripts/check-plugin-suite scripts/publish-screenshot-assets scripts/prune-capture-recovery scripts/restore-capture-state scripts/verify-capture-postconditions scripts/verify-live tests/run_all.sh tests/run_qml_runtime.sh
+        run: shellcheck scripts/build-site.sh scripts/test-headless scripts/woodpecker-compatibility.sh scripts/woodpecker-devenv.sh scripts/capture-preview scripts/capture-screenshots scripts/capture-plugin-fingerprint scripts/check-plugin-suite scripts/publish-screenshot-assets scripts/prune-capture-recovery scripts/restore-capture-state scripts/verify-capture-postconditions scripts/verify-live tests/run_all.sh tests/run_qml_runtime.sh
 
       - name: Run portable validation
         run: tests/run_all.sh --portable
@@ -190,7 +188,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.19.0
           cache: npm

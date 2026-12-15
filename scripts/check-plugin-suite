@@ -52,6 +52,7 @@ for repo in "${repositories[@]}"; do
   git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || { fail "$name" "repository is missing"; continue; }
   for file in .github/workflows/ci.yml .github/workflows/release.yml \
     .woodpecker/compatibility.yml scripts/woodpecker-compatibility.sh scripts/test-headless \
+    scripts/woodpecker-steps.py scripts/woodpecker-repository.sh .github/workflows/woodpecker-images.yml \
     .github/dependabot.yml package.json; do
     [[ -f $repo/$file ]] || fail "$name" "missing $file"
   done
@@ -69,6 +70,24 @@ for repo in "${repositories[@]}"; do
   require_text "$repo" scripts/woodpecker-compatibility.sh "scripts/with-qml-imports.sh \"\$omarchy/shell\" npm test" "compatibility does not run the full gate against prepared imports"
   require_text "$repo" scripts/woodpecker-compatibility.sh "export HOME=\"\$scratch/home\"" "isolated compatibility workspace is missing"
   require_text "$repo" tests/run_all.sh "exec bash \"\$plugin_dir/scripts/test-headless\" plugin" "full local gate does not delegate to the headless container"
+  require_text "$repo" tests/run_all.sh "\"\$OMARCHY_PLUGIN_VALIDATE\" \"\$validation_dir\"" "archive validation ignores the compatibility revision's validator"
+  require_text "$repo" scripts/woodpecker-compatibility.sh 'export OMARCHY_IMPORTS_CANARY=1' "compatibility canary does not prepare unreviewed imports"
+  require_text "$repo" scripts/test-headless "python3 \"\$root/scripts/woodpecker-steps.py\"" "local pipelines do not read their steps from .woodpecker"
+  require_text "$repo" scripts/woodpecker-repository.sh "sync-omarchy-plugin-ci.py\" check \"\$PWD\"" "shared CI drift check is missing"
+  for pin in 'docker.io/woodpeckerci/plugin-git@sha256:' 'ghcr.io/puppeteer/puppeteer@sha256:'; do
+    if grep -Fq -- "$pin" "$repo"/.woodpecker/*.yml; then fail "$name" "untagged Woodpecker image pin ${pin%@*} is not refreshed"; fi
+  done
+  # Shared CI tooling: one pinned bolens/.github revision per repository, matched by the image refresh workflow.
+  tooling=$(sed -n 's/^revision=\([0-9a-f]\{40\}\)$/\1/p' "$repo/scripts/woodpecker-repository.sh" 2>/dev/null || true)
+  if [[ -z $tooling ]]; then
+    fail "$name" "shared tooling revision is not pinned"
+  else
+    require_text "$repo" .github/workflows/woodpecker-images.yml "reusable-woodpecker-images.yml@$tooling" "image refresh workflow does not use the pinned tooling revision"
+    require_text "$repo" .github/workflows/woodpecker-images.yml "tooling-ref: $tooling" "image refresh tooling ref drifted"
+    if [[ -z ${suite_tooling:-} ]]; then suite_tooling=$tooling
+    elif [[ $tooling != "$suite_tooling" ]]; then fail "$name" "shared tooling revision $tooling differs from $suite_tooling"
+    fi
+  fi
   reject_text "$repo" tests/run_all.sh 'WAYLAND_DISPLAY' "test runner probes the host desktop"
   require_text "$repo" .github/workflows/ci.yml 'PRIVATE KEY|gh[pousr]_' "credential-pattern archive check is missing"
   require_text "$repo" .github/workflows/ci.yml '__pycache__|node_modules|\.pytest_cache' "generated-file archive check is missing"

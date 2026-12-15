@@ -74,6 +74,7 @@ for repo in "${repositories[@]}"; do
   require_text "$repo" scripts/woodpecker-compatibility.sh 'export OMARCHY_IMPORTS_CANARY=1' "compatibility canary does not prepare unreviewed imports"
   require_text "$repo" scripts/test-headless "python3 \"\$root/scripts/woodpecker-steps.py\"" "local pipelines do not read their steps from .woodpecker"
   require_text "$repo" scripts/woodpecker-repository.sh "sync-omarchy-plugin-ci.py\" check \"\$PWD\"" "shared CI drift check is missing"
+  require_text "$repo" scripts/woodpecker-repository.sh "bash scripts/check-changelog-page.sh" "changelog page check is missing"
   for pin in 'docker.io/woodpeckerci/plugin-git@sha256:' 'ghcr.io/puppeteer/puppeteer@sha256:'; do
     if grep -Fq -- "$pin" "$repo"/.woodpecker/*.yml; then fail "$name" "untagged Woodpecker image pin ${pin%@*} is not refreshed"; fi
   done

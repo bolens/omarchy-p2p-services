@@ -14,7 +14,7 @@ All notable changes to P2P Services are documented here. This project follows
 
 - Validate pull requests and `main` entirely in Woodpecker, including the development environment, Spec Kit and weekly Omarchy compatibility checks.
 
-- Share CI scripts with the other Omarchy plugins and refresh Woodpecker image pins weekly; the `quattro` compatibility canary now runs the full gate and reports real upstream drift instead of stopping at the reviewed-source check.
+- Share CI scripts with the other Omarchy plugins, refresh Woodpecker image pins weekly, and fail CI on a stale changelog page; the `quattro` canary now runs the full gate and reports real upstream drift.
 
 ### Fixed
 

@@ -1,5 +1,7 @@
 """CLI contracts for local development image adapters."""
 import importlib.util
+import io
+from contextlib import redirect_stderr
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -29,11 +31,13 @@ class DevelopmentContainerTests(unittest.TestCase):
             self.assertEqual(cmd[0], "container" if engine == "apple" else engine)
             self.assertEqual(cmd[1:4], ["image", "load", "--input"])
 
-    @patch.object(MODULE.shutil, "which", return_value="/fixture/docker")
+    @patch.object(MODULE.shutil, "which", side_effect=lambda name: f"/fixture/{name}")
     @patch.object(MODULE.subprocess, "run")
     def test_child_failure_is_returned(self, run, _which):
         run.return_value.returncode = 19
-        self.assertEqual(MODULE.main(["run", "docker", "--", "false"]), 19)
+        for engine in ("docker", "podman"):
+            with self.subTest(engine=engine):
+                self.assertEqual(MODULE.main(["run", engine, "--", "false"]), 19)
 
     @patch.object(MODULE.shutil, "which", return_value="/fixture/docker")
     @patch.object(MODULE.platform, "machine", return_value="x86_64")
@@ -54,11 +58,32 @@ class DevelopmentContainerTests(unittest.TestCase):
                 ])
                 self.assertEqual(run.call_args_list[1].args[0], MODULE.command(engine, "load", root))
 
+    @patch.object(MODULE.subprocess, "run")
     @patch.object(MODULE.shutil, "which", return_value=None)
-    def test_missing_engine_fails_before_running(self, _which):
-        with self.assertRaises(SystemExit) as result:
-            MODULE.main(["run", "docker"])
-        self.assertEqual(result.exception.code, 2)
+    def test_missing_engine_fails_before_running(self, which, run):
+        engines = [("docker", "docker"), ("podman", "podman")]
+        if MODULE.sys.platform == "darwin":
+            engines.append(("apple", "container"))
+        for engine, binary in engines:
+            with self.subTest(engine=engine):
+                stderr = io.StringIO()
+                with redirect_stderr(stderr), self.assertRaises(SystemExit) as result:
+                    MODULE.main(["run", engine])
+                self.assertEqual(result.exception.code, 2)
+                self.assertIn(f"{binary} is not installed or is not on PATH", stderr.getvalue())
+                which.assert_called_with(binary)
+        run.assert_not_called()
+
+    @patch.object(MODULE.subprocess, "run")
+    def test_runs_with_whichever_engine_is_installed(self, run):
+        run.return_value.returncode = 0
+        for engine in ("docker", "podman"):
+            with self.subTest(engine=engine):
+                run.reset_mock()
+                with patch.object(MODULE.shutil, "which", side_effect=lambda name, e=engine: f"/fixture/{name}" if name == e else None):
+                    self.assertEqual(MODULE.main(["run", engine, "--", "true"]), 0)
+                self.assertEqual(run.call_args.args[0][0], engine)
+                self.assertEqual(run.call_args.args[0][-1], "true")
 
 
 if __name__ == "__main__":
